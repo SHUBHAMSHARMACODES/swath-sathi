@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwasthSanthi - Admin Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { medical: '#46B6AC', 'medical-dark': '#399b92' },
+                    fontFamily: { sans: ['Poppins', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { 
+            background-color: #E9F1F0;
+            background-image: radial-gradient(circle at 20% 30%, #D1E5E3 0%, transparent 20%);
+        }
+        .main-card { box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.08); border: 1px solid rgba(255, 255, 255, 0.8); }
+        .sidebar-item.active { background-color: #46B6AC; color: white; box-shadow: 0 10px 15px -3px rgba(70, 182, 172, 0.3); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        #doctor-modal, #schedule-modal { display: none; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 md:p-8 antialiased">
+
+    <div class="main-card bg-white w-full max-w-[1440px] rounded-[40px] md:rounded-[60px] relative overflow-hidden flex min-h-[85vh] shadow-2xl">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-20 md:w-72 border-r border-slate-100 flex flex-col p-6 bg-white/50 backdrop-blur-sm z-20">
+            <div class="flex items-center space-x-3 mb-12 px-2">
+                <div class="w-10 h-10 bg-medical rounded-xl flex items-center justify-center text-white shadow-lg"><i data-lucide="stethoscope"></i></div>
+                <span class="hidden md:block text-xl font-bold text-slate-800 tracking-tight">SwasthSanthi</span>
+            </div>
+
+            <nav class="flex-grow space-y-2">
+                <button onclick="switchTab('dashboard')" id="btn-dashboard" class="sidebar-item active flex items-center space-x-3 w-full px-4 py-4 rounded-2xl transition-all duration-300">
+                    <i data-lucide="layout-dashboard"></i><span class="hidden md:block font-bold">Overview</span>
+                </button>
+                <button onclick="switchTab('doctors')" id="btn-doctors" class="sidebar-item flex items-center space-x-3 w-full px-4 py-4 rounded-2xl transition-all duration-300">
+                    <i data-lucide="user-round"></i><span class="hidden md:block font-bold">Doctors</span>
+                </button>
+                <button onclick="switchTab('patients')" id="btn-patients" class="sidebar-item flex items-center space-x-3 w-full px-4 py-4 rounded-2xl transition-all duration-300">
+                    <i data-lucide="search"></i><span class="hidden md:block font-bold">Patient Records</span>
+                </button>
+                <button onclick="switchTab('requests')" id="btn-requests" class="sidebar-item flex items-center space-x-3 w-full px-4 py-4 rounded-2xl transition-all duration-300">
+                    <i data-lucide="video"></i><span class="hidden md:block font-bold">Consultancy Requests</span>
+                </button>
+                <button onclick="switchTab('messages')" id="btn-messages" class="sidebar-item flex items-center space-x-3 w-full px-4 py-4 rounded-2xl transition-all duration-300">
+                    <i data-lucide="message-square"></i><span class="hidden md:block font-bold">Messages</span>
+                </button>
+            </nav>
+
+            <button onclick="window.location.href='/logout'" class="mt-auto flex items-center space-x-3 text-slate-400 hover:text-red-500 p-4 transition-colors">
+                <i data-lucide="log-out"></i><span class="hidden md:block font-semibold">Logout</span>
+            </button>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-grow flex flex-col relative z-10 overflow-hidden">
+            <header class="h-20 border-b border-slate-100 flex items-center justify-between px-8 md:px-12">
+                <h2 id="current-tab-title" class="text-2xl font-bold text-slate-800">Overview</h2>
+                <div class="flex items-center space-x-3 bg-slate-50 px-4 py-2 rounded-full border border-slate-100">
+                    <div class="w-8 h-8 rounded-full bg-medical/20 flex items-center justify-center text-medical font-bold">A</div>
+                    <span class="text-sm font-bold text-slate-700 hidden md:block">Admin User</span>
+                </div>
+            </header>
+
+            <div class="flex-grow overflow-y-auto p-8 md:p-12">
+                
+                <!-- TAB: OVERVIEW -->
+                <div id="tab-dashboard" class="tab-content active space-y-8">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-white rounded-[32px] p-8 border border-slate-100 shadow-sm">
+                            <i data-lucide="stethoscope" class="text-medical mb-4"></i>
+                            <p class="text-slate-400 text-sm font-bold uppercase tracking-wider mb-1">Total Doctors</p>
+                            <h4 id="stat-doctors" class="text-4xl font-extrabold text-slate-800">0</h4>
+                        </div>
+                        <div class="bg-white rounded-[32px] p-8 border border-slate-100 shadow-sm">
+                            <i data-lucide="users" class="text-blue-500 mb-4"></i>
+                            <p class="text-slate-400 text-sm font-bold uppercase tracking-wider mb-1">Total Patients</p>
+                            <h4 id="stat-patients" class="text-4xl font-extrabold text-slate-800">Active</h4>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB: DOCTORS -->
+                <div id="tab-doctors" class="tab-content space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xl font-bold text-slate-800">Doctor Directory</h3>
+                        <button onclick="openModal()" class="bg-medical text-white px-6 py-3 rounded-2xl font-bold flex items-center space-x-2 shadow-lg hover:bg-medical-dark transition-all">
+                            <i data-lucide="plus" size="18"></i><span>Register Doctor</span>
+                        </button>
+                    </div>
+                    <div class="bg-white rounded-[32px] border border-slate-100 overflow-hidden">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="bg-slate-50 border-b">
+                                    <th class="px-8 py-5 text-xs font-bold text-slate-400 uppercase">Doctor Name</th>
+                                    <th class="px-8 py-5 text-xs font-bold text-slate-400 uppercase">Specialization</th>
+                                    <th class="px-8 py-5 text-xs font-bold text-slate-400 uppercase">Fee (₹)</th>
+                                    <th class="px-8 py-5 text-xs font-bold text-slate-400 uppercase">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="doctors-list"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB: CONSULTANCY REQUESTS -->
+                <div id="tab-requests" class="tab-content space-y-6">
+                    <h3 class="text-xl font-bold text-slate-800">Pending Requests</h3>
+                    <div class="bg-white rounded-[32px] border border-slate-100 overflow-hidden shadow-sm">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="bg-slate-50 border-b">
+                                    <th class="px-8 py-5 text-xs font-bold text-slate-400 uppercase">Patient</th>
+                                    <th class="px-8 py-5 text-xs font-bold text-slate-400 uppercase">Slot</th>
+                                    <th class="px-8 py-5 text-xs font-bold text-slate-400 uppercase">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="requests-list"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB: PATIENT RECORDS -->
+                <div id="tab-patients" class="tab-content space-y-8">
+                    <div class="max-w-2xl mx-auto text-center space-y-6">
+                        <h3 class="text-3xl font-extrabold text-slate-800">Find Patient Record</h3>
+                        <div class="flex space-x-2">
+                            <input id="patient-search-input" type="text" placeholder="Health ID (e.g. PAT12345)" class="flex-grow bg-white border border-slate-200 rounded-3xl py-4 px-6 outline-none focus:ring-2 focus:ring-medical">
+                            <button onclick="searchPatient()" class="bg-medical text-white px-8 rounded-3xl font-bold">Search</button>
+                        </div>
+                    </div>
+                    <div id="patient-result-card" class="hidden max-w-2xl mx-auto bg-white rounded-[40px] p-8 border shadow-xl">
+                        <h4 id="res-name" class="text-2xl font-bold text-slate-800">---</h4>
+                        <p id="res-id" class="text-medical font-bold">---</p>
+                        <div class="grid grid-cols-2 gap-4 mt-4 border-t pt-4">
+                            <p class="text-sm">Email: <span id="res-email" class="font-bold"></span></p>
+                            <p class="text-sm">Phone: <span id="res-phone" class="font-bold"></span></p>
+                        </div>
+                    </div>
+                </div>
+            <!-- TAB: MESSAGES -->
+<div id="tab-messages" class="tab-content space-y-6">
+
+    <div class="flex justify-between items-center">
+        <div>
+            <h3 class="text-2xl font-bold text-slate-800">
+                Contact Messages
+            </h3>
+
+            <p class="text-slate-500">
+                Messages sent from homepage contact form
+            </p>
+        </div>
+
+        <button onclick="loadMessages()"
+            class="bg-medical text-white px-6 py-3 rounded-2xl font-bold">
+            Refresh
+        </button>
+    </div>
+
+    <div id="messages-container" class="space-y-4">
+
+        <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
+            <p class="text-slate-400">Loading messages...</p>
+        </div>
+
+    </div>
+
+</div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: DOCTOR REGISTRATION -->
+    <div id="doctor-modal" class="fixed inset-0 bg-black/60 z-[999] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-[40px] w-full max-w-lg p-10 shadow-2xl relative">
+            <h3 class="text-2xl font-bold mb-2 text-slate-800">Register New Doctor</h3>
+            <p class="text-slate-400 text-sm mb-6">Create a login account for the doctor.</p>
+            
+            <form id="doctor-form" class="space-y-4">
+                <div>
+                    <label class="text-xs font-bold text-slate-500 uppercase ml-1">Full Name</label>
+                    <input type="text" name="name" placeholder="e.g. Dr. Ramesh Gupta" required class="w-full p-4 bg-slate-50 rounded-2xl outline-none focus:ring-2 focus:ring-medical">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-500 uppercase ml-1">Login Email</label>
+                    <input type="email" name="email" placeholder="doctor@gmail.com" required class="w-full p-4 bg-slate-50 rounded-2xl outline-none focus:ring-2 focus:ring-medical">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-500 uppercase ml-1">Create Login Password</label>
+                    <input type="password" name="password" placeholder="Create a strong password" required class="w-full p-4 bg-slate-50 border-2 border-medical/20 rounded-2xl outline-none focus:ring-2 focus:ring-medical">
+                    <p class="text-[10px] text-slate-400 mt-1 ml-1">Give this password to the doctor for login.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-xs font-bold text-slate-500 uppercase ml-1">Specialization</label>
+                        <input type="text" name="specialization" placeholder="Cardiology" required class="w-full p-4 bg-slate-50 rounded-2xl outline-none">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-500 uppercase ml-1">Fee (₹)</label>
+                        <input type="number" name="fee" placeholder="500" required class="w-full p-4 bg-slate-50 rounded-2xl outline-none">
+                    </div>
+                </div>
+                <input type="number" name="experience" placeholder="Experience (Years)" required class="w-full p-4 bg-slate-50 rounded-2xl outline-none">
+                
+                <div class="flex justify-end space-x-3 mt-6">
+                    <button type="button" onclick="closeModal()" class="px-6 py-4 bg-slate-100 rounded-2xl font-bold">Cancel</button>
+                    <button type="submit" class="px-10 py-4 bg-medical text-white rounded-2xl font-bold shadow-lg shadow-medical/30">Register & Show ID</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: SCHEDULE SLOT -->
+    <div id="schedule-modal" class="fixed inset-0 bg-black/60 z-[999] flex items-center justify-center p-4">
+        <div class="bg-white rounded-[40px] w-full max-w-lg p-10 shadow-2xl">
+            <h3 class="text-2xl font-bold mb-6 text-slate-800">Assign Doctor & Slot</h3>
+            <form id="schedule-form" class="space-y-4">
+                <input type="hidden" id="sched-appt-id">
+                <select id="sched-doctor" class="w-full p-4 bg-slate-50 rounded-2xl outline-none"></select>
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="date" id="sched-date" required class="w-full p-4 bg-slate-50 rounded-2xl outline-none">
+                    <input type="time" id="sched-time" required class="w-full p-4 bg-slate-50 rounded-2xl outline-none">
+                </div>
+                <div class="flex justify-end space-x-3 mt-8">
+                    <button type="button" onclick="closeSchedModal()" class="px-6 py-4 bg-slate-100 rounded-2xl font-bold">Cancel</button>
+                    <button type="submit" class="px-10 py-4 bg-medical text-white rounded-2xl font-bold">Confirm Appointment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => { lucide.createIcons(); loadDoctors(); });
+
+        window.switchTab = function(id) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.sidebar-item').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-' + id).classList.add('active');
+            document.getElementById('btn-' + id).classList.add('active');
+            document.getElementById('current-tab-title').innerText = id.toUpperCase();
+            if(id === 'doctors') loadDoctors();
+            if(id === 'requests') loadRequests();
+            if(id === 'messages') loadMessages();
+            lucide.createIcons();
+        }
+
+        // Load Messages from backend
+        async function loadMessages() {
+            try {
+                const res = await fetch('/admin/messages');
+                const data = await res.json();
+                const container = document.getElementById('messages-container');
+
+                if(!container) return;
+
+                if(!data || data.length === 0) {
+                    container.innerHTML = `\n                        <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">\n                            <p class="text-slate-500">No messages found</p>\n                        </div>\n                    `;
+                    return;
+                }
+
+                container.innerHTML = data.map(msg => `
+                    <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition">\n                        <div class="flex justify-between items-start mb-4">\n                            <div>\n                                <h4 class="text-xl font-bold text-slate-800">${msg.name}</h4>\n                                <p class="text-sm text-medical font-medium">${msg.email}</p>\n                            </div>\n                            <span class="text-xs text-slate-400">${msg.date}</span>\n                        </div>\n                        <p class="text-slate-600 leading-relaxed">${msg.message}</p>\n                    </div>\n                `).join('');
+
+            } catch (err) {
+                console.error('Messages load error:', err);
+            }
+        }
+
+        window.openModal = function() { document.getElementById('doctor-modal').style.display = 'flex'; }
+        window.closeModal = function() { document.getElementById('doctor-modal').style.display = 'none'; }
+
+        // Load Doctors
+        async function loadDoctors() {
+            const res = await fetch("/doctors/list");
+            const doctors = await res.json();
+            document.getElementById('stat-doctors').innerText = doctors.length;
+            const list = document.getElementById('doctors-list');
+            list.innerHTML = doctors.map(doc => `
+                <tr class="border-b hover:bg-slate-50/50">
+                    <td class="px-8 py-6 font-bold text-slate-800">${doc.name}</td>
+                    <td class="px-8 py-6 text-slate-500">${doc.specialization}</td>
+                    <td class="px-8 py-6 font-bold">₹${doc.fee}</td>
+                    <td class="px-8 py-6"><button onclick="deleteDoc(${doc.id})" class="text-red-400 hover:text-red-600"><i data-lucide="trash-2" size="18"></i></button></td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // REGISTER DOCTOR
+        document.getElementById('doctor-form').onsubmit = async function(e) {
+            e.preventDefault();
+            const formData = {
+                name: this.name.value,
+                email: this.email.value,
+                password: this.password.value,
+                specialization: this.specialization.value,
+                experience: this.experience.value,
+                fee: this.fee.value
+            };
+
+            const res = await fetch("/admin/add-doctor", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(formData)
+            });
+            const data = await res.json();
+
+            if(data.success) {
+                // SUCCESS MESSAGE WITH CREDENTIALS
+                alert(`SUCCESS! Doctor Registered.\n\nLogin Email: ${formData.email}\nPassword: ${formData.password}\n\nPlease share these credentials with the doctor.`);
+                closeModal();
+                loadDoctors();
+            } else { alert("Error: " + data.error); }
+        }
+
+        // REQUESTS & SCHEDULING
+        async function loadRequests() {
+            const res = await fetch("/admin/appointments/pending");
+            const data = await res.json();
+            document.getElementById('requests-list').innerHTML = data.map(ap => `
+                <tr class="border-b">
+                    <td class="px-8 py-6 font-bold">${ap.patient_name}</td>
+                    <td class="px-8 py-6 text-sm">${ap.date} at ${ap.time}</td>
+                    <td class="px-8 py-6"><button onclick="openSchedModal(${ap.id},'${ap.date}','${ap.time}')" class="bg-medical text-white px-4 py-2 rounded-xl text-xs font-bold">Assign Slot</button></td>
+                </tr>
+            `).join('');
+        }
+
+       window.openSchedModal = async function(apptId, date, time) {
+    document.getElementById('sched-appt-id').value = apptId;
+    document.getElementById('sched-date').value = date;
+    document.getElementById('sched-time').value = time;
+
+    // Doctors list fetch karo dropdown ke liye
+    const res = await fetch("/doctors/list");
+    const docs = await res.json();
+    
+    const docSelect = document.getElementById('sched-doctor');
+    
+    // YAHAN DHAYAN DO: value="${d.user_id}" hona chahiye
+    // Dropdown generate karte waqt
+    // Doctors dropdown bharte waqt d.user_id use karo
+document.getElementById('sched-doctor').innerHTML = docs.map(d => 
+    `<option value="${d.user_id}">${d.name}</option>` 
+).join('');
+docSelect.innerHTML = docs.map(d => `<option value="${d.user_id}">${d.name}</option>`).join('');
+
+    document.getElementById('schedule-modal').style.display = 'flex';
+}
+        window.closeSchedModal = function() { document.getElementById('schedule-modal').style.display = 'none'; }
+
+        document.getElementById('schedule-form').onsubmit = async function(e) {
+            e.preventDefault();
+            const id = document.getElementById('sched-appt-id').value;
+            const res = await fetch(`/admin/reschedule/${id}`, {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ doctor_id: document.getElementById('sched-doctor').value, new_date: document.getElementById('sched-date').value, new_time: document.getElementById('sched-time').value })
+            });
+            if((await res.json()).success) { alert("Slot Fixed!"); closeSchedModal(); loadRequests(); }
+        }
+
+        async function deleteDoc(id) { if(confirm("Are you sure?")) { await fetch(`/admin/delete-doctor/${id}`, { method: "DELETE" }); loadDoctors(); } }
+
+        async function searchPatient() {
+            const hid = document.getElementById('patient-search-input').value;
+            const res = await fetch(`/admin/patient/search?health_id=${hid}`);
+            const data = await res.json();
+            const card = document.getElementById('patient-result-card');
+            if(!data.error) {
+                card.classList.remove('hidden');
+                document.getElementById('res-name').innerText = data.name;
+                document.getElementById('res-id').innerText = "ID: " + data.health_id;
+                document.getElementById('res-email').innerText = data.email;
+                document.getElementById('res-phone').innerText = data.phone;
+            } else { alert("Not found"); card.classList.add('hidden'); }
+        }
+        document.getElementById('schedule-form').onsubmit = async function(e) {
+    e.preventDefault();
+    
+    const apptId = document.getElementById('sched-appt-id').value;
+    const docId = document.getElementById('sched-doctor').value;
+
+    // Safety Check: Agar docId empty ya undefined hai toh submit mat hone do
+    if(!docId || docId === "undefined") {
+        alert("Please select a doctor first!");
+        return;
+    }
+
+    const data = {
+        doctor_id: parseInt(docId), // Ensure it's a number
+        new_date: document.getElementById('sched-date').value,
+        new_time: document.getElementById('sched-time').value
+    };
+
+    const res = await fetch(`/admin/reschedule/${apptId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+    });
+
+    const result = await res.json();
+    if(result.success) {
+        alert("Appointment Fixed!");
+        closeSchedModal();
+        loadPendingRequests(); // Refresh list
+    } else {
+        alert("Error: " + result.error);
+    }
+}
+    </script>
+</body>
+</html>

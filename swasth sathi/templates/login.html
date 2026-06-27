@@ -1,0 +1,142 @@
+    <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - SwasthSanthi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        medical: '#46B6AC',
+                        'medical-dark': '#399b92',
+                        'soft-bg': '#F0F5F4',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #F0F5F4; }
+        .login-card { box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.1); }
+        .tab-active { background-color: #46B6AC; color: white; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+    <!-- Simple Navbar -->
+    <nav class="p-8 flex justify-between items-center max-w-[1400px] mx-auto w-full">
+        <a href="/" class="text-2xl font-extrabold text-slate-900 tracking-tight">
+            SwasthSanthi<span class="text-medical">.</span>
+        </a>
+        <a href="/" class="text-slate-500 font-semibold hover:text-medical transition">Back to Home</a>
+    </nav>
+
+    <main class="flex-grow flex items-center justify-center p-6">
+        <!-- THE MAIN LOGIN CARD -->
+        <div class="login-card bg-white w-full max-w-5xl rounded-[40px] md:rounded-[50px] overflow-hidden flex flex-col md:flex-row min-h-[600px]">
+            
+            <!-- LEFT SIDE: Branding & Illustration -->
+            <div class="w-full md:w-1/2 bg-slate-50 p-12 flex flex-col items-center justify-center text-center space-y-8">
+                <img src="{{ url_for('static', filename='login.png') }}"
+                     alt="Doctor Illustration" class="w-64 h-auto drop-shadow-xl">
+                <div>
+                    <h2 class="text-3xl font-bold text-slate-800">Secure Healthcare</h2>
+                    <p class="text-slate-500 mt-2 max-w-xs mx-auto">Access your medical dashboard in one secure place.</p>
+                </div>
+            </div>
+
+            <!-- RIGHT SIDE: Login Form -->
+            <div class="w-full md:w-1/2 p-8 md:p-16 flex flex-col justify-center">
+                <div class="mb-8">
+                    <h1 class="text-4xl font-extrabold text-slate-900 mb-2">Welcome Back! 👋</h1>
+                    <p class="text-slate-500 font-medium">Please enter your details to log in.</p>
+                </div>
+
+                <!-- ROLE SELECTION TABS -->
+                <div class="flex bg-slate-100 p-1.5 rounded-2xl mb-8 space-x-1">
+                    <button onclick="setRole('patient')" id="tab-patient" class="flex-1 py-2.5 rounded-xl font-bold transition-all tab-active">Patient</button>
+                    <button onclick="setRole('doctor')" id="tab-doctor" class="flex-1 py-2.5 rounded-xl font-bold transition-all text-slate-500 hover:text-slate-800">Doctor</button>
+                    <button onclick="setRole('admin')" id="tab-admin" class="flex-1 py-2.5 rounded-xl font-bold transition-all text-slate-500 hover:text-slate-800">Admin</button>
+                </div>
+
+                <!-- LOGIN FORM -->
+                <form action="/login" method="POST" class="space-y-6">
+                    <input type="hidden" name="role" id="form-role" value="patient">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Username / Email</label>
+                        <input name="username" type="text" placeholder="Enter your username" 
+                               class="w-full bg-slate-50 border border-slate-100 px-5 py-4 rounded-2xl outline-none focus:ring-2 focus:ring-medical/20 focus:border-medical transition-all">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label class="text-sm font-bold text-slate-700">Password</label>
+                            <a href="#" class="text-xs font-bold text-medical hover:underline">Forgot Password?</a>
+                        </div>
+                        <input name="password" type="password" placeholder="••••••••" 
+                               class="w-full bg-slate-50 border border-slate-100 px-5 py-4 rounded-2xl outline-none focus:ring-2 focus:ring-medical/20 focus:border-medical transition-all">
+                    </div>
+
+                    <button type="submit" 
+                            class="w-full bg-medical text-white py-4 rounded-2xl font-bold text-lg hover:bg-medical-dark transition-all transform hover:-translate-y-1 hover:shadow-lg hover:shadow-teal-100 active:scale-95">
+                        Log In
+                    </button>
+                </form>
+
+                <!-- REGISTER SECTION (Conditional) -->
+                <div id="register-footer" class="mt-8 text-center">
+                    <p class="text-slate-500 font-medium">Don't have an account? 
+                        <a href="/register" class="text-medical font-bold hover:underline">Sign up for free</a>
+
+                    </p>
+                </div>
+
+                <div id="admin-notice" class="mt-8 text-center hidden">
+                    <p class="text-slate-400 text-sm font-medium italic">Contact main administrator for credentials.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ROLE SWITCHING SCRIPT -->
+    <script>
+        function setRole(role) {
+            // Remove active classes from all tabs
+            const tabs = ['patient', 'doctor', 'admin'];
+            tabs.forEach(t => {
+                const btn = document.getElementById('tab-' + t);
+                btn.classList.remove('tab-active', 'bg-medical', 'text-white');
+                btn.classList.add('text-slate-500');
+            });
+
+            // Add active class to selected tab
+            const activeBtn = document.getElementById('tab-' + role);
+            activeBtn.classList.add('tab-active');
+            activeBtn.classList.remove('text-slate-500');
+
+            // update hidden role field for form
+            const roleInput = document.getElementById('form-role');
+            if (roleInput) {
+                roleInput.value = role;
+            }
+
+            // Handle Register Footer Visibility
+            const registerFooter = document.getElementById('register-footer');
+            const adminNotice = document.getElementById('admin-notice');
+
+            if (role === 'patient') {
+                registerFooter.classList.remove('hidden');
+                adminNotice.classList.add('hidden');
+            } else {
+                registerFooter.classList.add('hidden');
+                adminNotice.classList.remove('hidden');
+            }
+        }
+    </script>
+
+</body>
+</html>

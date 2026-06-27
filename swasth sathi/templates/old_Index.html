@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwasthSanthi - Digital Health</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        medical: '#46B6AC', 
+                        'medical-dark': '#399b92',
+                        'soft-bg': '#F8FAFB',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { 
+            background-color: #E9F1F0; /* Soft minty background to make the card POP */
+            background-image: radial-gradient(circle at 20% 30%, #D1E5E3 0%, transparent 20%), 
+                              radial-gradient(circle at 80% 70%, #D1E5E3 0%, transparent 20%);
+        }
+        .main-card {
+            box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+        .glass-input {
+            background: rgba(248, 250, 251, 0.8);
+            backdrop-filter: blur(10px);
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        .animate-float { animation: float 6s ease-in-out infinite; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-6 md:p-12 antialiased">
+
+    <!-- THE SINGLE FLOATING CARD -->
+    <div class="main-card bg-white w-full max-w-[1400px] rounded-[50px] md:rounded-[70px] relative overflow-hidden flex flex-col min-h-[90vh]">
+        
+        <!-- Decoration Circles inside the card -->
+        <div class="absolute -top-24 -right-24 w-96 h-96 bg-teal-50 rounded-full blur-3xl opacity-50"></div>
+        <div class="absolute -bottom-24 -left-24 w-96 h-96 bg-teal-50 rounded-full blur-3xl opacity-50"></div>
+
+        <!-- 1. NAVBAR (Included from your file) -->
+        <div class="relative z-10">
+            {% include 'navbar.html' %}
+        </div>
+
+        <!-- 2. HERO CONTENT AREA -->
+        <div class="relative z-10 flex-grow flex flex-col md:flex-row items-center px-10 md:px-24 py-8">
+            
+            <!-- LEFT SIDE: Text & Search -->
+            <div class="w-full md:w-3/5 space-y-10">
+                
+                <!-- Badge -->
+                <div class="inline-flex items-center space-x-3 bg-white border border-slate-100 shadow-sm px-5 py-2 rounded-full transform transition hover:scale-105 cursor-default">
+                    <span class="relative flex h-3 w-3">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-medical opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-medical"></span>
+                    </span>
+                    <span class="text-xs font-bold text-slate-600 uppercase tracking-[0.15em]">Secure Healthcare Ecosystem</span>
+                </div>
+
+                <!-- Main Title -->
+                <h1 class="text-6xl lg:text-[65px] font-[800] text-slate-900 leading-[1.2] tracking-tighter">
+                    Integrated Digital <br> 
+                    <span class="text-medical">Health Records.</span>
+                </h1>
+
+                <!-- Subtitle -->
+                <p class="text-xl text-slate-500 max-w-xl leading-relaxed font-medium">
+                    A production-ready telemedicine platform designed for <span class="text-slate-800">seamless patient care</span> and secure clinical workflows.
+                </p>
+
+                <!-- Search & Buttons Integrated -->
+                <div class="space-y-6 max-w-2xl">
+<!-- SMART SYMPTOM SEARCH -->
+<div class="relative max-w-2xl">
+
+    <!-- Search Container -->
+    <div class="glass-input p-2 rounded-[30px] border border-slate-100 shadow-xl flex items-center group transition-all focus-within:ring-2 focus-within:ring-medical/20">
+
+        <!-- Icon -->
+        <div class="pl-4 text-slate-400 group-focus-within:text-medical transition-colors">
+            🔍
+        </div>
+
+        <!-- Input -->
+        <input 
+            id="search-symptoms"
+            type="text"
+            placeholder="Type your symptoms..."
+            class="bg-transparent flex-grow px-4 py-4 outline-none text-lg text-slate-700 placeholder-slate-400"
+        >
+
+        <!-- Clear Button -->
+        <button 
+            onclick="clearAll()"
+            class="text-slate-400 hover:text-red-500 px-4 text-xl font-bold transition">
+            clear
+        </button>
+
+        <!-- Predict Button -->
+        <button 
+            onclick="getPrediction()"
+            class="bg-medical text-white px-8 py-4 rounded-[22px] font-bold text-lg hover:bg-medical-dark transition-all shadow-lg shadow-teal-100 active:scale-95">
+            Predict
+        </button>
+    </div>
+
+    <!-- Suggestions Dropdown -->
+    <div 
+        id="suggestions"
+        class="absolute w-full bg-white shadow-2xl rounded-2xl mt-3 hidden max-h-60 overflow-y-auto z-50 border border-slate-100">
+    </div>
+
+    <!-- Selected Symptoms Pills -->
+    <div 
+        id="selected-symptoms"
+        class="flex flex-wrap gap-3 mt-6">
+    </div>
+
+    <!-- RESULT BOX (Compact & Safe Position) -->
+    <div 
+        id="result-display"
+        class="hidden mt-8 bg-medical/10 border border-medical/20 rounded-3xl p-6 shadow-md">
+
+        <h3 class="text-lg font-bold text-slate-800 mb-2">
+            Predicted Disease:
+        </h3>
+
+        <p id="prediction-text" class="text-2xl font-extrabold text-medical"></p>
+
+    </div>
+
+</div>
+
+                    <!-- Secondary CTAs -->
+                    <div class="flex items-center space-x-6 pl-2">
+                        <a href="#" class="text-slate-400 font-semibold hover:text-medical flex items-center group">
+                            Learn more about our platform 
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ml-2 transform group-hover:translate-x-1 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT SIDE: The Visual -->
+            <div class="w-full md:w-2/5 flex justify-center items-center relative mt-20 md:mt-0">
+                <!-- Floating Element 1 -->
+                <div class="absolute -top-10 -left-10 bg-white p-4 rounded-2xl shadow-2xl animate-float opacity-90 z-20 hidden lg:block">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center text-green-600 font-bold">✓</div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-bold uppercase">Status</p>
+                            <p class="text-sm font-bold text-slate-800">100% Secure</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Illustration -->
+                <div class="relative w-full">
+                    <img src="{{ url_for('static', filename='image.png') }}" 
+                         alt="Healthcare Illustration" 
+                         class="w-full h-auto drop-shadow-[0_35px_35px_rgba(0,0,0,0.1)] relative z-10 scale-110">
+                    
+                    <!-- Glow behind image -->
+                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4/5 h-4/5 bg-medical opacity-10 rounded-full blur-[100px]"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 3. BOTTOM BAR (Optional Stats or Trust Badges) -->
+        <div class="relative z-10 px-10 md:px-24 pb-12 mt-auto">
+            <div class="flex flex-wrap gap-12 border-t border-slate-50 pt-10">
+                <div class="flex flex-col">
+                    <span class="text-3xl font-bold text-slate-800">10k+</span>
+                    <span class="text-sm text-slate-400 font-medium">Active Patients</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-3xl font-bold text-slate-800">500+</span>
+                    <span class="text-sm text-slate-400 font-medium">Expert Doctors</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-3xl font-bold text-slate-800">99%</span>
+                    <span class="text-sm text-slate-400 font-medium">Success Rate</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

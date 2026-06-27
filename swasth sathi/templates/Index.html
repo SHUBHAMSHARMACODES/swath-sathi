@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwasthSanthi - Digital Health</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Leaflet Map Library -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        medical: '#46B6AC', 
+                        'medical-dark': '#399b92',
+                        'soft-bg': '#F8FAFB',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { 
+            background-color: #E9F1F0;
+            background-image: radial-gradient(circle at 20% 30%, #D1E5E3 0%, transparent 20%), 
+                              radial-gradient(circle at 80% 70%, #D1E5E3 0%, transparent 20%);
+        }
+        .main-card {
+            box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+        .glass-input {
+            background: rgba(248, 250, 251, 0.8);
+            backdrop-filter: blur(10px);
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        
+        /* Map Styles */
+        #hospital-map {
+            height: 500px;
+            border-radius: 30px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+        }
+        .leaflet-container { font-family: 'Poppins', sans-serif; }
+        .hospital-popup { font-family: 'Poppins', sans-serif; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #46B6AC; border-radius: 10px; }
+    </style>
+</head>
+<body class="antialiased p-4 md:p-8">
+
+    <!-- MAIN WRAPPER CARD -->
+    <div class="main-card bg-white w-full max-w-[1400px] mx-auto rounded-[50px] md:rounded-[70px] relative overflow-hidden flex flex-col pt-6">
+        
+        <!-- Decoration Circles -->
+        <div class="absolute -top-24 -right-24 w-96 h-96 bg-teal-50 rounded-full blur-3xl opacity-50"></div>
+
+        <!-- 1. NAVBAR -->
+        <div class="relative z-50">
+            <!-- Ensure your navbar.html has links like href="#why-us", href="#hospitals", etc. -->
+            {% include 'navbar.html' %}
+        </div>
+
+        <!-- 2. HERO SECTION -->
+        <section class="relative z-10 flex flex-col md:flex-row items-center px-10 md:px-24 py-16 min-h-[80vh]">
+            <div class="w-full md:w-3/5 space-y-10">
+                <div class="inline-flex items-center space-x-3 bg-white border border-slate-100 shadow-sm px-5 py-2 rounded-full">
+                    <span class="relative flex h-3 w-3">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-medical opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-medical"></span>
+                    </span>
+                    <span class="text-xs font-bold text-slate-600 uppercase tracking-[0.15em]">Secure Healthcare Ecosystem</span>
+                </div>
+
+                <h1 class="text-6xl lg:text-[65px] font-[800] text-slate-900 leading-[1.2] tracking-tighter">
+                    Integrated Digital <br> 
+                    <span class="text-medical">Health Records.</span>
+                </h1>
+
+                <p class="text-xl text-slate-500 max-w-xl leading-relaxed font-medium">
+                    Predict diseases, manage records, and find care in one production-ready telemedicine platform.
+                </p>
+
+                <!-- Search Container -->
+                <div class="relative max-w-2xl">
+                    <div class="glass-input p-2 rounded-[30px] border border-slate-100 shadow-xl flex items-center group transition-all focus-within:ring-2 focus-within:ring-medical/20">
+                        <div class="pl-4 text-slate-400">🔍</div>
+                        <input id="search-symptoms" type="text" placeholder="Type your symptoms..." class="bg-transparent flex-grow px-4 py-4 outline-none text-lg text-slate-700">
+                        <button onclick="getPrediction()" class="bg-medical text-white px-8 py-4 rounded-[22px] font-bold text-lg hover:bg-medical-dark transition-all active:scale-95">Predict</button>
+                    </div>
+                    <div id="suggestions" class="absolute w-full bg-white shadow-2xl rounded-2xl mt-3 hidden max-h-60 overflow-y-auto z-50 border border-slate-100"></div>
+                    <div id="selected-symptoms" class="flex flex-wrap gap-3 mt-6"></div>
+                    <div id="result-display" class="hidden mt-8 bg-medical/10 border border-medical/20 rounded-3xl p-6 shadow-md">
+                        <h3 class="text-lg font-bold text-slate-800 mb-2">Predicted Disease:</h3>
+                        <p id="prediction-text" class="text-2xl font-extrabold text-medical"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hero Illustration -->
+            <div class="w-full md:w-2/5 flex justify-center items-center relative mt-20 md:mt-0">
+                <div class="absolute -top-10 -left-10 bg-white p-4 rounded-2xl shadow-2xl animate-float opacity-90 z-20 hidden lg:block">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center text-green-600 font-bold">✓</div>
+                        <div><p class="text-xs text-slate-400 font-bold uppercase">Status</p><p class="text-sm font-bold text-slate-800">100% Secure</p></div>
+                    </div>
+                </div>
+                <img src="{{ url_for('static', filename='image.png') }}" alt="Healthcare" class="w-full h-auto drop-shadow-2xl relative z-10">
+            </div>
+        </section>
+
+        <!-- 3. WHY CHOOSE US SECTION -->
+        <section id="why-us" class="relative z-10 px-10 md:px-24 py-20 bg-slate-50/50">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-extrabold text-slate-900">Why SwasthSanthi?</h2>
+                <p class="text-slate-500 mt-4">We combine technology with human expertise for better care.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+                <!-- Card 1 -->
+                <div class="bg-white p-8 rounded-[40px] shadow-sm border border-slate-100 hover:shadow-md transition">
+                    <div class="w-16 h-16 bg-teal-100 rounded-2xl flex items-center justify-center text-3xl mb-6">🕒</div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-4">24/7 Availability</h3>
+                    <p class="text-slate-500 leading-relaxed">Access medical assistance and AI-powered predictions anytime, anywhere in the world.</p>
+                </div>
+                <!-- Card 2 -->
+                <div class="bg-white p-8 rounded-[40px] shadow-sm border border-slate-100 hover:shadow-md transition">
+                    <div class="w-16 h-16 bg-blue-100 rounded-2xl flex items-center justify-center text-3xl mb-6">🔒</div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-4">Data Privacy</h3>
+                    <p class="text-slate-500 leading-relaxed">Your health records are encrypted and stored with clinical-grade security protocols.</p>
+                </div>
+                <!-- Card 3 -->
+                <div class="bg-white p-8 rounded-[40px] shadow-sm border border-slate-100 hover:shadow-md transition">
+                    <div class="w-16 h-16 bg-purple-100 rounded-2xl flex items-center justify-center text-3xl mb-6">🩺</div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-4">Expert Doctors</h3>
+                    <p class="text-slate-500 leading-relaxed">Connect with verified specialists across 50+ medical fields instantly.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. NEARBY HOSPITALS SECTION -->
+        <section id="hospitals" class="relative z-10 px-10 md:px-24 py-20">
+            <div class="flex flex-col md:flex-row items-end justify-between mb-12 gap-6">
+                <div class="max-w-xl">
+                    <h2 class="text-4xl font-extrabold text-slate-900">Find Nearby Hospitals</h2>
+                    <p class="text-slate-500 mt-4">Locate the best medical facilities near your location. Click "Use My Location" to see hospitals mapped in real-time.</p>
+                </div>
+                <button onclick="locateHospitals()" class="bg-medical text-white px-8 py-4 rounded-full font-bold hover:bg-medical-dark transition shadow-lg shadow-medical/20">📍 Use My Location</button>
+            </div>
+            
+            <!-- Interactive Map -->
+            <div class="mb-8 rounded-[40px] border border-slate-100 overflow-hidden shadow-lg">
+                <div id="hospital-map" class="bg-slate-200"></div>
+            </div>
+            
+            <!-- Hospital List (populated from map) -->
+            <div id="hospital-list" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="flex items-center p-6 bg-soft-bg rounded-[30px] border border-slate-100 animate-pulse">
+                    <div class="w-24 h-24 bg-slate-300 rounded-2xl shrink-0"></div>
+                    <div class="ml-6 flex-grow">
+                        <div class="h-6 bg-slate-300 rounded mb-2 w-3/4"></div>
+                        <div class="h-4 bg-slate-200 rounded w-1/2"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- DOCTORS SECTION -->
+<section id="doctors-section" class="relative z-10 px-10 md:px-24 py-20 bg-slate-50/50">
+
+    <div class="text-center mb-16">
+        <h2 class="text-4xl font-extrabold text-slate-900">
+            Our Specialist Doctors
+        </h2>
+
+        <p class="text-slate-500 mt-4">
+            Connect with experienced and verified doctors.
+        </p>
+    </div>
+
+    <div id="doctors-container"
+         class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+
+        <!-- Loading Card -->
+        <div class="bg-white p-8 rounded-[35px] border border-slate-100 animate-pulse">
+            <div class="w-20 h-20 bg-slate-200 rounded-full mb-6"></div>
+            <div class="h-5 bg-slate-200 rounded mb-3"></div>
+            <div class="h-4 bg-slate-100 rounded w-2/3 mb-2"></div>
+            <div class="h-4 bg-slate-100 rounded w-1/2"></div>
+        </div>
+
+    </div>
+
+</section>
+        <!-- 5. FAQ SECTION -->
+        <section id="faqs" class="relative z-10 px-10 md:px-24 py-20 bg-slate-900 text-white rounded-[60px] mx-4 md:mx-10 mb-20">
+            <h2 class="text-4xl font-extrabold mb-12 text-center">Frequently Asked Questions</h2>
+            <div class="max-w-4xl mx-auto space-y-6">
+                <details class="group bg-slate-800 p-6 rounded-3xl cursor-pointer">
+                    <summary class="list-none flex justify-between items-center font-bold text-lg">
+                        How accurate is the disease prediction?
+                        <span class="group-open:rotate-180 transition">▼</span>
+                    </summary>
+                    <p class="mt-4 text-slate-400 leading-relaxed">Our AI uses machine learning models trained on millions of clinical data points. However, it is intended for informational purposes and should always be followed by a professional consultation.</p>
+                </details>
+                <details class="group bg-slate-800 p-6 rounded-3xl cursor-pointer">
+                    <summary class="list-none flex justify-between items-center font-bold text-lg">
+                        Is my medical data safe?
+                        <span class="group-open:rotate-180 transition">▼</span>
+                    </summary>
+                    <p class="mt-4 text-slate-400 leading-relaxed">Yes, we use end-to-end encryption and are compliant with HIPAA and GDPR regulations to ensure your privacy.</p>
+                </details>
+            </div>
+        </section>
+
+        <!-- 6. CONTACT SECTION -->
+        <section id="contact" class="relative z-10 px-10 md:px-24 py-20">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-16">
+                <div>
+                    <h2 class="text-4xl font-extrabold text-slate-900 mb-6">Get in Touch</h2>
+                    <p class="text-slate-500 mb-10">Have questions? Our team is here to help you navigate your digital health journey.</p>
+                    <div class="space-y-6">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-12 h-12 bg-medical/10 text-medical rounded-full flex items-center justify-center">📍</div>
+                            <span class="text-slate-700 font-medium">123 Health Street, Digital City , Jabalpur</span>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <div class="w-12 h-12 bg-medical/10 text-medical rounded-full flex items-center justify-center">📞</div>
+                            <span class="text-slate-700 font-medium">+91 8269906921</span>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <div class="w-12 h-12 bg-medical/10 text-medical rounded-full flex items-center justify-center">✉️</div>
+                            <span class="text-slate-700 font-medium">support@swasthsanthi.com</span>
+                        </div>
+                    </div>
+                </div>
+                <form id="contact-form" class="space-y-4 bg-soft-bg p-8 rounded-[40px] border border-slate-100">
+                    <input id="name" type="text" placeholder="Your Name" class="w-full p-4 rounded-2xl border border-slate-200 outline-none focus:border-medical">
+                    <input id="email" type="email" placeholder="Email Address" class="w-full p-4 rounded-2xl border border-slate-200 outline-none focus:border-medical">
+                    <textarea id="message" placeholder="Message" rows="4" class="w-full p-4 rounded-2xl border border-slate-200 outline-none focus:border-medical"></textarea>
+                    <button class="w-full bg-medical text-white font-bold py-4 rounded-2xl hover:bg-medical-dark transition shadow-lg shadow-teal-100">Send Message</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- 7. FOOTER -->
+        <footer class="relative z-10 px-10 md:px-24 py-12 border-t border-slate-50 bg-slate-50/50">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-8">
+                <div>
+                    <span class="text-2xl font-extrabold text-slate-900">Swasth<span class="text-medical">Santhi</span></span>
+                    <p class="text-slate-400 text-sm mt-2">© 2024 SwasthSanthi Digital Health. All rights reserved.</p>
+                </div>
+                <div class="flex space-x-8 text-slate-500 font-medium">
+                    <a href="#" class="hover:text-medical transition">Privacy Policy</a>
+                    <a href="#" class="hover:text-medical transition">Terms of Service</a>
+                    <a href="#" class="hover:text-medical transition">Cookie Policy</a>
+                </div>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+        // Initialize map
+        let map = null;
+        let userMarker = null;
+        let hospitalMarkers = [];
+        
+document.getElementById("contact-form").addEventListener("submit", async function(e) {
+
+    e.preventDefault();
+
+    const name = document.getElementById("name").value;
+    const email = document.getElementById("email").value;
+    const message = document.getElementById("message").value;
+
+    try {
+
+        const res = await fetch("/send-message", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name,
+                email,
+                message
+            })
+        });
+
+        const data = await res.json();
+
+        if(data.success){
+
+            alert("Message sent successfully!");
+
+            document.getElementById("contact-form").reset();
+
+        } else {
+
+            alert("Failed to send message");
+
+        }
+
+    } catch(err){
+
+        console.log(err);
+        alert("Server error");
+
+    }
+
+});
+
+        function initMap(lat, lng) {
+            // Remove existing map
+            if (map) {
+                map.remove();
+            }
+            
+            // Initialize Leaflet map
+            map = L.map('hospital-map').setView([lat, lng], 13);
+            
+            // Add OpenStreetMap tiles
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+            
+            // Add user location marker
+            const userIcon = L.divIcon({
+                className: 'user-marker',
+                html: `<div class="w-6 h-6 bg-blue-500 rounded-full border-2 border-white shadow-lg"></div>`,
+                iconSize: [24, 24]
+            });
+            
+            userMarker = L.marker([lat, lng], { icon: userIcon }).addTo(map);
+            userMarker.bindPopup('<b style="color:#46B6AC">Your Location</b>');
+        }
+        
+        async function locateHospitals() {
+            if (!navigator.geolocation) {
+                alert('Geolocation is not supported by your browser');
+                return;
+            }
+            
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    // Initialize map at user location
+                    initMap(lat, lng);
+                    
+                    try {
+                        // Fetch nearby hospitals from backend
+                        const res = await fetch('/nearby-hospitals?lat=' + lat + '&lng=' + lng);
+                        const data = await res.json();
+                        
+                        if (data.hospitals && data.hospitals.length > 0) {
+                            displayHospitals(data.hospitals);
+                        } else {
+                            document.getElementById('hospital-list').innerHTML = '<p class="col-span-2 text-center text-slate-500">No hospitals found nearby</p>';
+                        }
+                    } catch (err) {
+                        console.error('Error fetching hospitals:', err);
+                    }
+                },
+                (error) => {
+                    alert('Error getting location: ' + error.message);
+                    // Default to a city center location
+                    initMap(28.7041, 77.1025); // Delhi coordinates
+                }
+            );
+        }
+
+            async function loadMessages() {
+
+    try {
+
+        const res = await fetch("/admin/messages")
+
+        const data = await res.json()
+
+        const container = document.getElementById("messages-container")
+
+        if(data.length === 0){
+
+            container.innerHTML = `
+                <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
+                    <p class="text-slate-500">
+                        No messages found
+                    </p>
+                </div>
+            `
+
+            return
+        }
+
+        container.innerHTML = data.map(msg => `
+
+            <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition">
+
+                <div class="flex justify-between items-start mb-4">
+
+                    <div>
+                        <h4 class="text-xl font-bold text-slate-800">
+                            ${msg.name}
+                        </h4>
+
+                        <p class="text-sm text-medical font-medium">
+                            ${msg.email}
+                        </p>
+                    </div>
+
+                    <span class="text-xs text-slate-400">
+                        ${msg.date}
+                    </span>
+
+                </div>
+
+                <p class="text-slate-600 leading-relaxed">
+                    ${msg.message}
+                </p>
+
+            </div>
+
+        `).join("")
+
+    } catch(err){
+
+        console.log(err)
+
+    }
+}
+
+        
+        function displayHospitals(hospitals) {
+            // Clear existing markers
+            hospitalMarkers.forEach(m => map.removeLayer(m));
+            hospitalMarkers = [];
+            
+            // Add hospital markers to map
+            const hospitalIcon = L.divIcon({
+                className: 'hospital-marker',
+                html: `<div class="w-8 h-8 bg-red-500 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-white text-sm font-bold">🏥</div>`,
+                iconSize: [32, 32]
+            });
+            
+            hospitals.forEach(hospital => {
+                const marker = L.marker([hospital.latitude, hospital.longitude], { icon: hospitalIcon }).addTo(map);
+                const popupContent = `
+                    <div style="font-family: Poppins">
+                        <b style="color:#46B6AC; font-size:14px">${hospital.name}</b><br/>
+                        <small>${hospital.distance} km away</small><br/>
+                        <small style="color:#666">${hospital.address}</small><br/>
+                        <small style="color:#46B6AC">☎️ ${hospital.phone}</small>
+                    </div>
+                `;
+                marker.bindPopup(popupContent);
+                hospitalMarkers.push(marker);
+            });
+            
+            // Display hospital list below map
+            const listHtml = hospitals.map(h => `
+                <div class="flex items-center p-6 bg-soft-bg rounded-[30px] border border-slate-100 group hover:border-medical transition cursor-pointer">
+                    <div class="w-24 h-24 bg-medical/10 rounded-2xl flex items-center justify-center text-4xl shrink-0">🏥</div>
+                    <div class="ml-6">
+                        <h4 class="text-xl font-bold text-slate-800 group-hover:text-medical transition">${h.name}</h4>
+                        <p class="text-slate-400 text-sm">${h.distance} km away • ${h.status}</p>
+                        <p class="text-slate-500 text-xs mt-1">${h.address}</p>
+                        <p class="text-medical font-bold text-sm mt-2">☎️ ${h.phone}</p>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('hospital-list').innerHTML = listHtml;
+        }
+        
+        // Initialize map on page load
+        window.addEventListener('load', () => {
+            // Default location Delhi
+            initMap(28.7041, 77.1025);
+            loadDoctors();
+
+        });
+
+
+        async function loadDoctors() {
+
+    try {
+
+        const res = await fetch("/doctors/list");
+        const data = await res.json();
+
+        const container = document.getElementById("doctors-container");
+
+        if(data.length === 0){
+
+            container.innerHTML = `
+                <div class="col-span-3 text-center text-slate-500">
+                    No doctors available
+                </div>
+            `;
+
+            return;
+        }
+
+        container.innerHTML = data.map(doc => `
+
+            <div class="bg-white p-8 rounded-[35px] border border-slate-100 shadow-sm hover:shadow-xl transition">
+
+                <div class="flex items-center gap-4 mb-6">
+
+                    <div class="w-16 h-16 rounded-full bg-medical/10 
+                                flex items-center justify-center text-2xl">
+                        👨‍⚕️
+                    </div>
+
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-800">
+                            Dr. ${doc.name}
+                        </h3>
+
+                        <p class="text-medical font-medium">
+                            ${doc.specialization}
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="space-y-2 text-slate-600">
+
+                    <p>
+                        <span class="font-semibold">Experience:</span>
+                        ${doc.experience} Years
+                    </p>
+
+                    <p>
+                        <span class="font-semibold">Consultation Fee:</span>
+                        ₹${doc.fee}
+                    </p>
+
+                    <p class="text-sm text-slate-400">
+                        ${doc.email}
+                    </p>
+
+                </div>
+
+            </div>
+
+        `).join("");
+
+    } catch(err){
+
+        console.log(err);
+
+    }
+
+}
+    </script>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

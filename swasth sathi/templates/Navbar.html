@@ -1,0 +1,38 @@
+<!-- navbar.html -->
+<nav class="w-full bg-white border-b border-slate-100 shadow-sm">
+    <div class="max-w-[1400px] mx-auto px-6 md:px-12">
+        <div class="flex justify-between items-center h-20">
+            
+            <!-- Logo -->
+            <a href="{{ url_for('index') }}" 
+               class="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center">
+                SwasthSanthi<span class="text-medical">.</span>
+            </a>
+
+            <!-- Menu -->
+            <div class="hidden md:flex space-x-10 font-medium text-slate-500">
+                <div class="relative group">
+                    <a href="{{ url_for('index') }}" class="text-slate-900 transition">Home</a>
+                    <div class="absolute -bottom-1 left-0 w-full h-0.5 bg-medical"></div>
+                </div>
+               <a href="#doctors-section" 
+                          class="text-slate-700 hover:text-medical font-medium transition">
+                 Doctors
+               </a> 
+                 <a href="#faqs"
+   class="text-slate-700 hover:text-medical font-medium transition">
+   FAQs
+</a>
+  <a href="#contact" class="hover:text-medical transition">Contact</a>
+              
+  </div>
+
+            <!-- Login Button -->
+            <a href="{{ url_for('login') }}"
+               class="bg-medical text-white px-9 py-2.5 rounded-full font-bold transition-all transform hover:shadow-[0_0_20px_rgba(70,182,172,0.4)] hover:-translate-y-0.5 active:scale-95">
+                Login
+            </a>
+
+        </div>
+    </div>
+</nav>
